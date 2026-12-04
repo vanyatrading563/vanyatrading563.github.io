@@ -333,8 +333,7 @@ document.getElementById('allBills').innerHTML=h||'Koi Bill Nahi';
 }
 renderHome('');</script>
 <button onclick="goBack()" style="position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#111;color:white;border:none;padding:12px 20px;border-radius:999px;font-size:16px;z-index:9999;">Back</button>
-<script>
-function goBack(){ if(window.history.length>1){history.back();} else{window.location.href='index.html';} }
+<script>function goBack(){ renderHome(''); window.scrollTo(0,0); }</script>
 </script>
 
 </html>
