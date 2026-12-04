@@ -331,7 +331,10 @@ h+='<div class="card"><b>'+b.dukaan+'</b><div>'+b.date+'</div><div>Total: Rs '+b
 });
 document.getElementById('allBills').innerHTML=h||'Koi Bill Nahi';
 }
-renderHome('');
+renderHome('');</script>
+<button onclick="goBack()" style="position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#111;color:white;border:none;padding:12px 20px;border-radius:999px;font-size:16px;z-index:9999;">Back</button>
+<script>
+function goBack(){ if(window.history.length>1){history.back();} else{window.location.href='index.html';} }
 </script>
-</body><button onclick="history.back()='index.html'" style="position:fixed;bottom:20px;left:20px;z-index:9999;background:#000;color:#fff;border:none;padding:12px 18px;border-radius:50px;">← Back</button> </body>
+
 </html>
