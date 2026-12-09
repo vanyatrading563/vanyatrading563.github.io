@@ -28,19 +28,64 @@ input{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #
 </style>
 </head>
 <body>
-
 <div id="lock" style="padding:30px;text-align:center;background:#94c5d4">
 <h1>Vanya Trading Company</h1>
 <p>Link kholne ke liye Password daalo</p>
 <input id="lockPass" type="password" placeholder="Password - 9930" style="text-align:center;font-size:20px">
 <button class="btn blue" onclick="unlock()">Open Karo</button>
 </div>
-
 <div id="main" style="display:none">
 <div id="home">
 <div class="top"><div class="logo">V</div><div><h1>Vanya Trading Company</h1><p>Shyam Bihar Colony Faizullaganj Lucknow<br>phone 7007209930</p></div></div>
 <div class="wrap">
-<div class="searchRow">
-<input placeholder="Search Dukaan" oninput="renderHome(this.value)">
-<button class="searchBtn">🔍</button>
-</
+<div class="searchRow"><input placeholder="Search Dukaan" oninput="renderHome(this.value)"><button class="searchBtn">🔍</button></div>
+<div class="row" style="margin:6px 0"><button class="btn blue" onclick="showAdd('dukaan')">+ Dukaan Add</button><button class="btn maalBtn" onclick="showAdd('maal')">+ Maal Add</button></div>
+<button class="btn blue" style="margin:12px 0" onclick="openTotalBill()">Total Bill - Sab Ke Bill</button>
+<div id="addBox" class="card" style="display:none;background:#fff">
+<h3 id="addTitle" style="margin:0"></h3>
+<input id="f1"><input id="f2"><input id="f3">
+<div id="locBox" style="display:none"><input id="f4" placeholder="Location - pehle Current Location dabao" readonly><button class="btn blue" onclick="getCurrentLocation()">📍 Current Location Lo</button><div id="locStatus" style="font-size:13px;color:#006edc;margin-top:4px"></div></div>
+<div id="photoBox" style="display:none">
+<label style="font-weight:bold">📷 Maal ki Photo</label>
+<button class="btn blue" style="margin:6px 0" onclick="document.getElementById('photoInputCamera').click()">📷 Camera se Photo Lo</button>
+<input type="file" id="photoInputCamera" accept="image/*" capture="environment" style="display:none" onchange="photoSelect(this)">
+<button class="btn grey" style="margin:6px 0;color:#333" onclick="document.getElementById('photoInputGallery').click()">🖼️ Gallery se Photo Lo</button>
+<input type="file" id="photoInputGallery" accept="image/*" style="display:none" onchange="photoSelect(this)">
+<img id="photoPreview" style="width:100%;border-radius:10px;display:none;margin-top:6px">
+<div id="photoStatus" style="font-size:13px;color:#006edc"></div>
+</div>
+<button class="btn blue" onclick="saveAdd()">Save Karo</button>
+<button class="btn grey" style="margin-top:8px;color:#333" onclick="hideAdd()">⬅ Back - Band Karo</button>
+</div>
+<div id="dukaanList"></div>
+</div>
+</div>
+<div id="orderPage" style="display:none"><div class="top"><div class="logo">V</div><div><h1>Order - <span id="orderDukaan"></span></h1></div></div><div class="wrap"><button class="back" onclick="goHome()">⬅ Back</button><input placeholder="🔍 Maal Search..." oninput="renderOrder(this.value)"><div id="orderMaal"></div><div class="card" style="background:#fff"><h3>Selected Order</h3><div id="cart"></div><h3 id="orderTotal">Total: Rs 0</h3><button class="btn blue" onclick="placeOrder()">Order Confirm - Bill Banao</button></div></div></div>
+<div id="billPage" style="display:none"><div class="top"><div class="logo">V</div><div><h1>Bill</h1></div></div><div class="wrap"><button class="back" onclick="goHome()">⬅ Back</button><div id="billDetail"></div></div></div>
+<div id="totalBillPage" style="display:none"><div class="top"><div class="logo">V</div><div><h1>Total Bill</h1></div></div><div class="wrap"><button class="back" onclick="goHome()">⬅ Back</button><input placeholder="🔍 Bill Search..." oninput="renderTotalBill(this.value)"><div id="allBills"></div></div></div>
+</div>
+<script>
+function unlock(){var p=document.getElementById('lockPass').value;if(p=='9930'){document.getElementById('lock').style.display='none';document.getElementById('main').style.display='block';}else{alert('Galat Password!');}}
+function askMPKA(){var p=prompt('Dukaan / Maal / Total Bill Password daalo:');return p=='MPKA';}
+function askDel(){var p=prompt('Delete Password daalo:');return p=='2099';}
+function askBill(){var p=prompt('Bill Password daalo:');return p=='7007';}
+var dukaans=[],maals=[],bills=[];
+try{dukaans=JSON.parse(localStorage.getItem('v2_dukaans')||'[]')}catch(e){dukaans=[]}
+try{maals=JSON.parse(localStorage.getItem('v2_maals')||'[]')}catch(e){maals=[]}
+try{bills=JSON.parse(localStorage.getItem('v2_bills')||'[]')}catch(e){bills=[]}
+if(!dukaans.length)dukaans=[{id:1,name:"Rohit General Store",phone:"9930000000",area:"Faizullaganj Lucknow"}];
+if(!maals.length)maals=[{id:1,name:"H b",rate:220,pcs:"300 Pcs",img:"https://images.unsplash.com/photo-1582058091505-f87a2e55a40f?w=800"}];
+var addType='dukaan',curId=null,cart={},orderSearch='',curLat='',curLng='',curPhoto='';
+function save(){localStorage.setItem('v2_dukaans',JSON.stringify(dukaans));localStorage.setItem('v2_maals',JSON.stringify(maals));localStorage.setItem('v2_bills',JSON.stringify(bills));}
+function goHome(){document.getElementById('orderPage').style.display='none';document.getElementById('billPage').style.display='none';document.getElementById('totalBillPage').style.display='none';document.getElementById('home').style.display='block';renderHome('');}
+function hideAdd(){document.getElementById('addBox').style.display='none';document.getElementById('f1').value='';document.getElementById('f2').value='';document.getElementById('f3').value='';}
+function renderHome(q){q=q||'';var h='';dukaans.forEach(function(d){if(d.name.toLowerCase().indexOf(q.toLowerCase())==-1)return;var ph=(d.phone||'').replace(/[^0-9+]/g,'');h+='<div class="card"><button class="del" onclick="delDukaan('+d.id+')">🗑️</button><h3 style="margin:0;font-size:22px">'+d.name+'</h3><div style="color:#444;margin-top:4px">'+d.area+' phone '+d.phone+'</div><div style="font-size:13px;color:#006edc">'+(d.lat?'📍 Location Saved Hai':'')+'</div><div class="row" style="margin-top:12px"><a class="btn blue" href="tel:'+ph+'">📞 Call</a><button class="btn blue" onclick="openLocation('+d.id+')">📍 Location</button></div><div class="row" style="margin-top:8px"><button class="btn blue" onclick="openOrder('+d.id+')">🛒 Order</button><button class="btn blue" onclick="openBillFor('+d.id+')">🧾 Bill</button></div></div>';});document.getElementById('dukaanList').innerHTML=h||'No Dukaan';}
+function delDukaan(id){if(!askDel()){alert('Galat Delete Password');return;}if(!confirm('Dukaan delete kare?'))return;dukaans=dukaans.filter(function(x){return x.id!=id});save();renderHome('');}
+function delMaal(id){if(!askDel()){alert('Galat Delete Password');return;}if(!confirm('Maal delete kare?'))return;maals=maals.filter(function(x){return x.id!=id});save();renderOrder('');}
+function openLocation(id){var d=dukaans.find(function(x){return x.id==id});if(d.lat&&d.lng){window.open('https://www.google.com/maps/search/?api=1&query='+d.lat+','+d.lng,'_blank');}else{window.open('https://www.google.com/maps/search/'+encodeURIComponent(d.area),'_blank');}}
+function getCurrentLocation(){document.getElementById('locStatus').innerText='Location le rahe hai... Allow dabao';if(!navigator.geolocation){alert('Is phone me Location nahi mil raha');return;}navigator.geolocation.getCurrentPosition(function(pos){curLat=pos.coords.latitude;curLng=pos.coords.longitude;document.getElementById('f4').value=curLat+','+curLng;document.getElementById('locStatus').innerText='✅ Location Save ho gayi! Ab Save Karo dabao';},function(){alert('Location Allow nahi hui, dobara Allow dabao');});}
+function photoSelect(inp){var f=inp.files[0];if(!f)return;var r=new FileReader();r.onload=function(e){curPhoto=e.target.result;var img=document.getElementById('photoPreview');img.src=curPhoto;img.style.display='block';document.getElementById('photoStatus').innerText='✅ Photo lag gayi! Ab Save Karo dabao';};r.readAsDataURL(f);}
+function showAdd(t){if(!askMPKA()){alert('Galat Password');return;}addType=t;curLat='';curLng='';curPhoto='';document.getElementById('f4').value='';document.getElementById('locStatus').innerText='';document.getElementById('photoInputCamera').value='';document.getElementById('photoInputGallery').value='';document.getElementById('photoPreview').style.display='none';document.getElementById('photoStatus').innerText='';document.getElementById('addBox').style.display='block';if(t=='dukaan'){document.getElementById('addTitle').innerText='Nayi Dukaan';document.getElementById('f1').placeholder='Dukaan Naam';document.getElementById('f2').placeholder='Phone - 10 digit';document.getElementById('f3').placeholder='Area';document.getElementById('locBox').style.display='block';document.getElementById('photoBox').style.display='none';}else{document.getElementById('addTitle').innerText='Naya Maal';document.getElementById('f1').placeholder='Maal Naam';document.getElementById('f2').placeholder='Rate - 220';document.getElementById('f3').placeholder='Pcs - 300 Pcs';document.getElementById('locBox').style.display='none';document.getElementById('photoBox').style.display='block';}}
+function saveAdd(){var a=document.getElementById('f1').value.trim();var b=document.getElementById('f2').value.trim();var c=document.getElementById('f3').value.trim();if(!a){alert('Naam daalo');return;}if(addType=='dukaan'){dukaans.unshift({id:Date.now(),name:a,phone:b||'0000',area:c||'Lucknow',lat:curLat,lng:curLng});}else{maals.unshift({id:Date.now(),name:a,rate:parseInt(b)||0,pcs:c||'',img:curPhoto||'https://images.unsplash.com/photo-1582058091505-f87a2e55a40f?w=800'});}save();document.getElementById('addBox').style.display='none';document.getElementById('f1').value='';document.getElementById('f2').value='';document.getElementById('f3').value='';renderHome('');alert('Save ho gaya!');}
+function openOrder(id){curId=id;cart={};var d=dukaans.find(function(x){return x.id==id});document.getElementById('home').style.display='none';document.getElementById('orderPage').style.display='block';document.getElementById('orderDukaan').innerText=d.name;renderOrder('');}
+function renderOrder(q){orderSearch=q||'';var h='';maals.forEach(function(m){if(m.name.toLowerCase().indexOf(orderSearch.toLowerCase())==-1)return;var qty=cart[m.id]||0;h+='<div class="card" style="background:#fff"><button class="del" onclick="delMaal('+m.id+')">🗑️</button><img class="bigImg" src="'+m.img+'"><h3>'+m.name+'</h3><div>'+m.pcs+' | Rs '+m.rate+'</div><div style="display:flex;gap:8px;margin-top:8px;align-items:center"><button onclick="changeQty('+m.id+',-1)" style="padding:8px 14px;font-size:18px">-</button><b>'+qty+'</b><button onclick="changeQty('+m.id+',1)" style="padding:8px 14px;font-size:18px">+</button><button class="btn blue" style="flex:1" onclick="changeQty('+m.id+',
