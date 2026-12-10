@@ -5,11 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Vanya Trading</title>
 <style>
-body{margin:0;font-family:Arial;background:#f2f2f2}
-.top{background:#1a5ae8;color:#fff;padding:22px 14px}
+body{margin:0;font-family:Arial;background:#b9d9ff}
+.top{background:#1a5ae8;color:#fff;padding:22px 14px;display:flex;align-items:center;gap:14px}
 .top h1{margin:0;font-size:30px}
+.top p{margin:4px 0 0;font-size:15px;line-height:1.35}
+.logo{width:72px;height:72px;min-width:72px;border-radius:50%;background:#fff;color:#1a5ae8;font-size:42px;font-weight:bold;display:flex;align-items:center;justify-content:center}
 .wrap{padding:12px}
 .card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;position:relative;box-shadow:0 2px 8px #0002}
+.dukaanCard{background:#d9ecff}
 .btn{padding:13px;border:0;border-radius:10px;color:#fff;font-weight:bold;width:100%;font-size:17px;text-decoration:none;display:block;text-align:center;box-sizing:border-box}
 .green{background:#1a5ae8}
 .orange{background:#1a5ae8}
@@ -34,9 +37,8 @@ input{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #
 
 <div id="main" style="display:none">
 <div id="home">
-<div class="top"><h1>Vanya Trading Company</h1></div>
+<div class="top"><div class="logo">V</div><div><h1>Vanya Trading Company</h1><p>Shyam Bihar Colony Faizullaganj Lucknow<br>phone 7007209930</p></div></div>
 <div class="wrap">
-<div style="font-size:18px;line-height:1.5">Shyam Bihar Colony Faizullaganj Lucknow<br>phone 7007209930</div>
 <div style="display:flex;gap:8px;margin:12px 0">
 <input placeholder="Search Dukaan" oninput="renderHome(this.value)" style="flex:1;margin:0">
 <button style="padding:12px 16px;border-radius:10px;border:0;background:#eee;font-size:18px">🔍</button>
@@ -145,7 +147,7 @@ var h='';
 dukaans.forEach(function(d){
 if(d.name.toLowerCase().indexOf(q.toLowerCase())==-1)return;
 var ph=(d.phone||'').replace(/[^0-9+]/g,'');
-h+='<div class="card"><button class="del" onclick="delDukaan('+d.id+')">🗑️</button><h3 style="margin:0;font-size:22px">'+d.name+'</h3><div style="color:#444;margin-top:4px">'+d.area+' phone '+d.phone+'</div><div style="font-size:13px;color:#1a5ae8">'+(d.lat?'📍 Location Saved Hai':'')+'</div><div class="row" style="margin-top:12px"><a class="btn blue" href="tel:'+ph+'">📞 Call</a><button class="btn grey" onclick="openLocation('+d.id+')">📍 Location</button></div><div class="row" style="margin-top:8px"><button class="btn green" onclick="openOrder('+d.id+')">🛒 Order</button><button class="btn orange" onclick="openBillFor('+d.id+')">🧾 Bill</button></div></div>';
+h+='<div class="card dukaanCard"><button class="del" onclick="delDukaan('+d.id+')">🗑️</button><h3 style="margin:0;font-size:22px">'+d.name+'</h3><div style="color:#444;margin-top:4px">'+d.area+' phone '+d.phone+'</div><div style="font-size:13px;color:#1a5ae8">'+(d.lat?'📍 Location Saved Hai':'')+'</div><div class="row" style="margin-top:12px"><a class="btn blue" href="tel:'+ph+'">📞 Call</a><button class="btn blue" onclick="openLocation('+d.id+')">📍 Location</button></div><div class="row" style="margin-top:8px"><button class="btn green" onclick="openOrder('+d.id+')">🛒 Order</button><button class="btn orange" onclick="openBillFor('+d.id+')">🧾 Bill</button></div></div>';
 });
 document.getElementById('dukaanList').innerHTML=h||'No Dukaan';
 }
@@ -348,4 +350,5 @@ renderHome('');</script>
 <script>
 function goBack(){ location.reload(); }
 </script>
+</body>
 </html>
