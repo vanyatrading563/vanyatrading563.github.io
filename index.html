@@ -23,7 +23,7 @@ body{margin:0;font-family:Arial;background:#b9d9ff}
 .sms{background:#ff9800}
 .row{display:flex;gap:8px}
 .row>*{flex:1}
-input{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #ccc;font-size:16px;box-sizing:border-box}
+input,select{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #ccc;font-size:16px;box-sizing:border-box}
 .back{background:#eee;border:0;padding:10px 14px;border-radius:9px;font-weight:bold;margin-bottom:10px}
 .bigImg{width:100%;height:240px;object-fit:cover;border-radius:12px}
 .smallImg{width:60px;height:60px;object-fit:cover;border-radius:8px}
@@ -31,6 +31,7 @@ input{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #
 .paidTag{display:inline-block;background:#1a5ae8;color:#fff;padding:4px 10px;border-radius:20px;font-size:13px;font-weight:bold;margin-top:6px}
 .eyeBtn{padding:12px 14px;border-radius:10px;border:1px solid #ccc;background:#eee;font-size:18px;cursor:pointer}
 .maalRow{display:flex;gap:10px;align-items:center;background:#f2f7ff;padding:8px;border-radius:10px;margin-top:8px}
+.groupHead{background:#1a5ae8;color:#fff;padding:10px 12px;border-radius:10px;font-weight:bold;margin-top:14px;font-size:18px}
 </style>
 </head>
 <body>
@@ -74,6 +75,13 @@ input{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #
 <input id="f1">
 <input id="f2">
 <input id="f3">
+<div id="typeBox" style="display:none">
+<label style="font-weight:bold">Ye Maal kis type ka hai?</label>
+<select id="fType">
+<option value="Jar">🫙 Jar Wala Maal</option>
+<option value="Packet">📦 Packet Wala Maal</option>
+</select>
+</div>
 <div id="locBox" style="display:none">
 <input id="f4" placeholder="Location - pehle Current Location dabao" readonly>
 <button class="btn blue" onclick="getCurrentLocation()">📍 Current Location Lo</button>
@@ -133,6 +141,7 @@ var deletedMap={};
 var saveTimer=null;
 function markDeleted(id){deletedMap[id]=Date.now();}
 function cloudSave(){clearTimeout(saveTimer);saveTimer=setTimeout(function(){try{fetch(DB_URL,{method:'PUT',body:JSON.stringify({dukaans:dukaans,maals:maals,bills:bills,deletedMap:deletedMap})});}catch(e){}},500);}
+function getMaalType(m){if(m.type) return m.type; return 'Packet';}
 function mergeBills(oldB,newB){
   var h={},arr=[];
   (oldB.jamaHistory||[]).concat(newB.jamaHistory||[]).forEach(function(j){var k=(j.ts||0)+'_'+j.amt+'_'+(j.date||'');if(!h[k]){h[k]=j;arr.push(j);}});
@@ -171,7 +180,7 @@ function applyData(d){
     if(d.bills){var nb=mergeList(bills,d.bills,true);if(JSON.stringify(nb)!=JSON.stringify(bills)){bills=nb;changed=true;}}
   }
   if(!dukaans.length)dukaans=[{id:1,name:"Rohit General Store",phone:"9930000000",area:"Faizullaganj Lucknow",_t:1}];
-  if(!maals.length)maals=[{id:1,name:"H b",rate:220,pcs:"300 Pcs",img:"",_t:1}];
+  if(!maals.length)maals=[{id:1,name:"H b",rate:220,pcs:"300 Pcs",img:"",_t:1,type:"Jar"}];
   saveLocal();renderHome('');
   if(document.getElementById('orderPage') && document.getElementById('orderPage').style.display=='block') renderOrder(orderSearch);
   if(changed) cloudSave();
@@ -193,20 +202,39 @@ function renderHome(q){q=q||'';var h='';dukaans.forEach(function(d){if(d.name.to
 function delDukaan(id){askPass('Dukaan Delete Password daalo','MMPKA',function(){if(!confirm('Dukaan delete kare?'))return;markDeleted(id);dukaans=dukaans.filter(function(x){return x.id!=id});save();renderHome('');});}
 function delMaal(id){askPass('Maal Delete Password daalo','MMPKA',function(){if(!confirm('Maal delete kare?'))return;markDeleted(id);maals=maals.filter(function(x){return x.id!=id});save();renderOrder('');renderMaalInside();});}
 function delMaalInside(id){if(!confirm('Is Maal ko delete kare?'))return;markDeleted(id);maals=maals.filter(function(x){return x.id!=id});save();renderMaalInside();renderOrder('');}
-function renderMaalInside(){var box=document.getElementById('maalInsideList');if(!box)return;if(addType!='maal'){box.style.display='none';return;}box.style.display='block';var h='';maals.forEach(function(m){h+='<div class="maalRow"><img class="smallImg" src="'+m.img+'"><div style="flex:1"><b>'+m.name+'</b><br>'+m.pcs+' | Rs '+m.rate+'</div><button onclick="delMaalInside('+m.id+')" style="background:#e53935;color:#fff;border:0;padding:10px 14px;border-radius:8px;font-weight:bold">🗑️ Delete</button></div>';});document.getElementById('maalInsideItems').innerHTML=h||'Koi Maal Nahi';}
+function renderMaalInside(){
+  var box=document.getElementById('maalInsideList');if(!box)return;if(addType!='maal'){box.style.display='none';return;}box.style.display='block';
+  var jars=maals.filter(function(m){return getMaalType(m)=='Jar'});
+  var packets=maals.filter(function(m){return getMaalType(m)=='Packet'});
+  var h='';
+  function rowHtml(m){return '<div class="maalRow"><img class="smallImg" src="'+m.img+'"><div style="flex:1"><b>'+m.name+'</b><br>'+m.pcs+' | Rs '+m.rate+'</div><button onclick="delMaalInside('+m.id+')" style="background:#e53935;color:#fff;border:0;padding:10px 14px;border-radius:8px;font-weight:bold">🗑️ Delete</button></div>';}
+  if(jars.length){h+='<div class="groupHead">🫙 Jar Wala Maal</div>';jars.forEach(function(m){h+=rowHtml(m);});}
+  if(packets.length){h+='<div class="groupHead">📦 Packet Wala Maal</div>';packets.forEach(function(m){h+=rowHtml(m);});}
+  document.getElementById('maalInsideItems').innerHTML=h||'Koi Maal Nahi';
+}
 function delBill(id){var b=getBill(id);if(!b)return;var bacha=b.total-(b.jama||0);if(bacha>0){alert('Is bill ka paisa abhi bacha hai: Rs '+bacha+'\nPura paisa jama hone par hi delete hoga');return;}askPass('Bill Delete Password daalo','MMPKA',function(){if(!confirm('Ye bill delete kare? Bill: '+b.dukaan+' - Rs '+b.total))return;markDeleted(id);bills=bills.filter(function(x){return x.id!=id});save();alert('Bill delete ho gaya!');renderTotalBill('');});}
 function openLocation(id){var d=dukaans.find(function(x){return x.id==id});if(d.lat&&d.lng){window.open('https://www.google.com/maps/search/?api=1&query='+d.lat+','+d.lng,'_blank');}else{window.open('https://www.google.com/maps/search/'+encodeURIComponent(d.area),'_blank');}}
 function getCurrentLocation(){document.getElementById('locStatus').innerText='Location le rahe hai... Allow dabao';if(!navigator.geolocation){alert('Is phone me Location nahi mil raha');return;}navigator.geolocation.getCurrentPosition(function(pos){curLat=pos.coords.latitude;curLng=pos.coords.longitude;document.getElementById('f4').value=curLat+','+curLng;document.getElementById('locStatus').innerText='✅ Location Save ho gayi! Ab Save Karo dabao';},function(){alert('Location Allow nahi hui, dobara Allow dabao');});}
 function photoSelect(inp){var f=inp.files[0];if(!f)return;var r=new FileReader();r.onload=function(e){var im=new Image();im.onload=function(){var c=document.createElement('canvas');var s=Math.min(1,500/im.width);c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);curPhoto=c.toDataURL('image/jpeg',0.55);var img=document.getElementById('photoPreview');img.src=curPhoto;img.style.display='block';document.getElementById('photoStatus').innerText='✅ Photo lag gayi! Ab Save Karo dabao';};im.src=e.target.result;};r.readAsDataURL(f);}
-function openAddForm(t){addType=t;curLat='';curLng='';curPhoto='';document.getElementById('f1').value='';document.getElementById('f2').value='';document.getElementById('f3').value='';document.getElementById('f4').value='';document.getElementById('locStatus').innerText='';document.getElementById('photoInputCamera').value='';document.getElementById('photoInputGallery').value='';document.getElementById('photoPreview').style.display='none';document.getElementById('photoStatus').innerText='';document.getElementById('addBox').style.display='block';if(t=='dukaan'){document.getElementById('addTitle').innerText='Nayi Dukaan';document.getElementById('addCount').innerText='';document.getElementById('f1').placeholder='Dukaan Naam';document.getElementById('f2').placeholder='Phone - 10 digit';document.getElementById('f3').placeholder='Area';document.getElementById('locBox').style.display='block';document.getElementById('photoBox').style.display='none';document.getElementById('maalInsideList').style.display='none';}else{document.getElementById('addTitle').innerText='Naya Maal';document.getElementById('addCount').innerText= maalAddCount>0 ? '✅ '+maalAddCount+' Maal Add Ho Gaya - Agla Maal Daalo' : 'Ek ke baad ek maal daalo, form band nahi hoga';document.getElementById('f1').placeholder='Maal Naam';document.getElementById('f2').placeholder='Rate - 220';document.getElementById('f3').placeholder='Pcs - 300 Pcs';document.getElementById('locBox').style.display='none';document.getElementById('photoBox').style.display='block';renderMaalInside();}document.getElementById('f1').focus();}
+function openAddForm(t){addType=t;curLat='';curLng='';curPhoto='';document.getElementById('f1').value='';document.getElementById('f2').value='';document.getElementById('f3').value='';document.getElementById('f4').value='';document.getElementById('locStatus').innerText='';document.getElementById('photoInputCamera').value='';document.getElementById('photoInputGallery').value='';document.getElementById('photoPreview').style.display='none';document.getElementById('photoStatus').innerText='';document.getElementById('addBox').style.display='block';if(t=='dukaan'){document.getElementById('addTitle').innerText='Nayi Dukaan';document.getElementById('addCount').innerText='';document.getElementById('f1').placeholder='Dukaan Naam';document.getElementById('f2').placeholder='Phone - 10 digit';document.getElementById('f3').placeholder='Area';document.getElementById('locBox').style.display='block';document.getElementById('typeBox').style.display='none';document.getElementById('photoBox').style.display='none';document.getElementById('maalInsideList').style.display='none';}else{document.getElementById('addTitle').innerText='Naya Maal';document.getElementById('addCount').innerText= maalAddCount>0 ? '✅ '+maalAddCount+' Maal Add Ho Gaya - Agla Maal Daalo' : 'Ek ke baad ek maal daalo, form band nahi hoga';document.getElementById('f1').placeholder='Maal Naam';document.getElementById('f2').placeholder='Rate - 220';document.getElementById('f3').placeholder='Pcs - 300 Pcs';document.getElementById('locBox').style.display='none';document.getElementById('typeBox').style.display='block';document.getElementById('photoBox').style.display='block';renderMaalInside();}document.getElementById('f1').focus();}
 function showAdd(t){if(t=='maal' && maalAddSession && document.getElementById('addBox').style.display=='block'){openAddForm(t);return;}var exp=(t=='dukaan')?'2099':'MMPKA';var title=(t=='dukaan')?'Dukaan Add Password daalo':'Maal Add Password daalo';askPass(title,exp,function(){if(t=='maal'){maalAddSession=true;maalAddCount=0;}openAddForm(t);});}
-function saveAdd(){var a=document.getElementById('f1').value.trim();var b=document.getElementById('f2').value.trim();var c=document.getElementById('f3').value.trim();if(!a){alert('Naam daalo');return;}var nt=Date.now();if(addType=='dukaan'){dukaans.unshift({id:nt,name:a,phone:b||'0000',area:c||'Lucknow',lat:curLat,lng:curLng,_t:nt});save();hideAdd();renderHome('');alert('Save ho gaya!');}else{var newMaal={id:nt,name:a,rate:parseInt(b)||0,pcs:c||'',img:curPhoto||'',_t:nt};maals.unshift(newMaal);save();renderMaalInside();renderOrder('');maalAddCount++;document.getElementById('f1').value='';document.getElementById('f2').value='';document.getElementById('f3').value='';curPhoto='';document.getElementById('photoInputCamera').value='';document.getElementById('photoInputGallery').value='';document.getElementById('photoPreview').style.display='none';document.getElementById('photoStatus').innerText='';document.getElementById('addCount').innerText='✅ '+maalAddCount+' Maal Add Ho Gaya - "'+a+'" save ho gaya, Order me bhi aa gaya, Agla Maal Daalo';document.getElementById('f1').focus();}}
+function saveAdd(){var a=document.getElementById('f1').value.trim();var b=document.getElementById('f2').value.trim();var c=document.getElementById('f3').value.trim();if(!a){alert('Naam daalo');return;}var nt=Date.now();if(addType=='dukaan'){dukaans.unshift({id:nt,name:a,phone:b||'0000',area:c||'Lucknow',lat:curLat,lng:curLng,_t:nt});save();hideAdd();renderHome('');alert('Save ho gaya!');}else{var mType=document.getElementById('fType').value||'Packet';var newMaal={id:nt,name:a,rate:parseInt(b)||0,pcs:c||'',img:curPhoto||'',_t:nt,type:mType};maals.unshift(newMaal);save();renderMaalInside();renderOrder('');maalAddCount++;document.getElementById('f1').value='';document.getElementById('f2').value='';document.getElementById('f3').value='';curPhoto='';document.getElementById('photoInputCamera').value='';document.getElementById('photoInputGallery').value='';document.getElementById('photoPreview').style.display='none';document.getElementById('photoStatus').innerText='';document.getElementById('addCount').innerText='✅ '+maalAddCount+' Maal Add Ho Gaya - "'+a+'" ('+mType+') save ho gaya, Order me bhi aa gaya, Agla Maal Daalo';document.getElementById('f1').focus();}}
 function openOrder(id){curId=id;cart={};orderSearch='';var d=dukaans.find(function(x){return x.id==id});document.getElementById('home').style.display='none';document.getElementById('orderPage').style.display='block';document.getElementById('orderDukaan').innerText=d.name;renderOrder('');fetch(DB_URL).then(function(r){return r.json()}).then(function(dd){if(dd){applyData(dd);renderOrder('');}}).catch(function(){});}
 function refreshOrder(){fetch(DB_URL).then(function(r){return r.json()}).then(function(dd){if(dd){applyData(dd);}renderOrder('');alert('Naya Maal aa gaya!');}).catch(function(){renderOrder('');});}
-function renderOrder(q){orderSearch=q||'';var h='';maals.forEach(function(m){if(m.name.toLowerCase().indexOf(orderSearch.toLowerCase())==-1)return;var qty=cart[m.id]||0;h+='<div class="card"><button class="del" onclick="delMaal('+m.id+')">🗑️</button><img class="bigImg" src="'+m.img+'"><h3>'+m.name+'</h3><div>'+m.pcs+' | Rs '+m.rate+'</div><div style="display:flex;gap:8px;margin-top:8px;align-items:center"><button onclick="changeQty('+m.id+',-1)" style="padding:8px 14px;font-size:18px">-</button><b>'+qty+'</b><button onclick="changeQty('+m.id+',1)" style="padding:8px 14px;font-size:18px">+</button><button class="btn green" style="flex:1" onclick="changeQty('+m.id+',1)">Add</button></div></div>';});document.getElementById('orderMaal').innerHTML=h||'Koi Maal Nahi';renderCart();}
+function renderOrder(q){
+  orderSearch=q||'';
+  var filtered=maals.filter(function(m){return m.name.toLowerCase().indexOf(orderSearch.toLowerCase())!=-1});
+  var jars=filtered.filter(function(m){return getMaalType(m)=='Jar'});
+  var packets=filtered.filter(function(m){return getMaalType(m)=='Packet'});
+  var h='';
+  function cardHtml(m){var qty=cart[m.id]||0;return '<div class="card"><button class="del" onclick="delMaal('+m.id+')">🗑️</button><img class="bigImg" src="'+m.img+'"><h3>'+m.name+'</h3><div>'+m.pcs+' | Rs '+m.rate+'</div><div style="display:flex;gap:8px;margin-top:8px;align-items:center"><button onclick="changeQty('+m.id+',-1)" style="padding:8px 14px;font-size:18px">-</button><b>'+qty+'</b><button onclick="changeQty('+m.id+',1)" style="padding:8px 14px;font-size:18px">+</button><button class="btn green" style="flex:1" onclick="changeQty('+m.id+',1)">Add</button></div></div>';}
+  if(jars.length){h+='<div class="groupHead">🫙 Jar Wala Maal</div>';jars.forEach(function(m){h+=cardHtml(m);});}
+  if(packets.length){h+='<div class="groupHead">📦 Packet Wala Maal</div>';packets.forEach(function(m){h+=cardHtml(m);});}
+  document.getElementById('orderMaal').innerHTML=h||'Koi Maal Nahi';renderCart();
+}
 function changeQty(id,d){cart[id]=(cart[id]||0)+d;if(cart[id]<=0)delete cart[id];renderOrder(orderSearch);}
 function renderCart(){var t=0,h='';Object.keys(cart).forEach(function(k){var m=maals.find(function(x){return x.id==k});if(!m)return;t+=m.rate*cart[k];h+='<div>'+m.name+' x '+cart[k]+' = Rs '+(m.rate*cart[k])+'</div>';});document.getElementById('cart').innerHTML=h||'Kuch select nahi';document.getElementById('orderTotal').innerText='Total: Rs '+t;}
-function placeOrder(){var items=[];Object.keys(cart).forEach(function(k){var m=maals.find(function(x){return x.id==k});items.push({name:m.name,rate:m.rate,qty:cart[k],amt:m.rate*cart[k]});});if(!items.length){alert('Pehle Maal select karo');return;}var total=0;items.forEach(function(x){total+=x.amt});var d=dukaans.find(function(x){return x.id==curId});var nt=Date.now();var bill={id:nt,dukaan:d.name,phone:d.phone,items:items,total:total,jama:0,jamaHistory:[],date:new Date().toLocaleString('hi-IN'),_t:nt};bills.unshift(bill);save();alert('Order ho gaya! Bill ban gaya');openBillDirect(bill.id);}
+function placeOrder(){var items=[];Object.keys(cart).forEach(function(k){var m=maals.find(function(x){return x.id==k});items.push({name:m.name,rate:m.rate,qty:cart[k],amt:m.rate*cart[k],type:getMaalType(m)});});if(!items.length){alert('Pehle Maal select karo');return;}var total=0;items.forEach(function(x){total+=x.amt});var d=dukaans.find(function(x){return x.id==curId});var nt=Date.now();var bill={id:nt,dukaan:d.name,phone:d.phone,items:items,total:total,jama:0,jamaHistory:[],date:new Date().toLocaleString('hi-IN'),_t:nt};bills.unshift(bill);save();alert('Order ho gaya! Bill ban gaya');openBillDirect(bill.id);}
 function openBillFor(id){askPass('Bill Password daalo','2099',function(){var d=dukaans.find(function(x){return x.id==id});var b=null;for(var i=0;i<bills.length;i++){if(bills[i].dukaan==d.name){b=bills[i];break;}}if(!b){alert('Is dukaan ka Bill nahi hai, pehle Order karo');return;}openBillDirect(b.id);});}
 function openBill(id){askPass('Bill Password daalo','2099',function(){openBillDirect(id);});}
 function getBill(id){for(var i=0;i<bills.length;i++){if(bills[i].id==id)return bills[i];}return null;}
