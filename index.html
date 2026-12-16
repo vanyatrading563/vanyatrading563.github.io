@@ -128,18 +128,36 @@ function submitPass(){var v=document.getElementById('passInput').value;document.
 function closePass(){document.getElementById('passModal').style.display='none';}
 var DB_URL='https://vanya-trading-default-rtdb.firebaseio.com/vanya.json';
 var dukaans=[],maals=[],bills=[];
+var updatedAt=0;
 var saveTimer=null;
-function cloudSave(){clearTimeout(saveTimer);saveTimer=setTimeout(function(){try{fetch(DB_URL,{method:'PUT',body:JSON.stringify({dukaans:dukaans,maals:maals,bills:bills})});}catch(e){}},1500);}
-function mergeList(oldList,newList){var m={};(newList||[]).forEach(function(x){m[x.id]=x});(oldList||[]).forEach(function(x){m[x.id]=x});var out=[];Object.keys(m).forEach(function(k){out.push(m[k])});out.sort(function(a,b){return b.id-a.id});return out;}
-function applyData(d){if(d){if(d.dukaans)dukaans=mergeList(dukaans,d.dukaans);if(d.maals)maals=mergeList(maals,d.maals);if(d.bills)bills=mergeList(bills,d.bills);}if(!dukaans.length)dukaans=[{id:1,name:"Rohit General Store",phone:"9930000000",area:"Faizullaganj Lucknow"}];if(!maals.length)maals=[{id:1,name:"H b",rate:220,pcs:"300 Pcs",img:""}];saveLocal();renderHome('');var s=document.getElementById('syncStatus');if(s)s.innerText='✅ Online Data Load Ho Gaya - Sab Phone Me Same Dikhega';}
-function saveLocal(){try{localStorage.setItem('v2_dukaans',JSON.stringify(dukaans));localStorage.setItem('v2_maals',JSON.stringify(maals));localStorage.setItem('v2_bills',JSON.stringify(bills));}catch(e){}}
+function cloudSave(){clearTimeout(saveTimer);saveTimer=setTimeout(function(){try{fetch(DB_URL,{method:'PUT',body:JSON.stringify({dukaans:dukaans,maals:maals,bills:bills,updatedAt:updatedAt})});}catch(e){}},800);}
+function applyData(d){
+  var cloudTime=(d&&d.updatedAt)||0;
+  var localEmpty=(dukaans.length==0&&maals.length==0&&bills.length==0);
+  // Agar online wala naya hai ya phone khaali hai, to online wala lo. Warna apna wala rakho, online wala purana hai.
+  if(d && (cloudTime>updatedAt || localEmpty)){
+    if(d.dukaans)dukaans=d.dukaans;
+    if(d.maals)maals=d.maals;
+    if(d.bills)bills=d.bills;
+    if(cloudTime>0)updatedAt=cloudTime;
+  } else if(d && cloudTime>0 && cloudTime<updatedAt){
+    // Apna data naya hai, online purana hai - apna data upar bhej do taaki dusre phone me bhi sahi aaye
+    cloudSave();
+  }
+  if(!dukaans.length)dukaans=[{id:1,name:"Rohit General Store",phone:"9930000000",area:"Faizullaganj Lucknow"}];
+  if(!maals.length)maals=[{id:1,name:"H b",rate:220,pcs:"300 Pcs",img:""}];
+  saveLocal();renderHome('');
+  var s=document.getElementById('syncStatus');if(s)s.innerText='✅ Online Data Load Ho Gaya - Sab Phone Me Same Dikhega';
+}
+function saveLocal(){try{localStorage.setItem('v2_dukaans',JSON.stringify(dukaans));localStorage.setItem('v2_maals',JSON.stringify(maals));localStorage.setItem('v2_bills',JSON.stringify(bills));localStorage.setItem('v2_updatedAt',String(updatedAt));}catch(e){}}
 try{dukaans=JSON.parse(localStorage.getItem('v2_dukaans')||'[]')}catch(e){dukaans=[]}
 try{maals=JSON.parse(localStorage.getItem('v2_maals')||'[]')}catch(e){maals=[]}
 try{bills=JSON.parse(localStorage.getItem('v2_bills')||'[]')}catch(e){bills=[]}
+try{updatedAt=parseInt(localStorage.getItem('v2_updatedAt')||'0')||0}catch(e){updatedAt=0}
 fetch(DB_URL).then(function(r){return r.json()}).then(function(d){if(d){applyData(d);}else{applyData(null);}}).catch(function(){applyData(null);});
 var addType='dukaan',curId=null,cart={},orderSearch='',curLat='',curLng='',curPhoto='';
 var maalAddCount=0, maalAddSession=false;
-function save(){saveLocal();cloudSave();}
+function save(){updatedAt=Date.now();saveLocal();cloudSave();}
 function goHome(){document.getElementById('orderPage').style.display='none';document.getElementById('billPage').style.display='none';document.getElementById('totalBillPage').style.display='none';document.getElementById('home').style.display='block';renderHome('');}
 function hideAdd(){document.getElementById('addBox').style.display='none';document.getElementById('f1').value='';document.getElementById('f2').value='';document.getElementById('f3').value='';document.getElementById('addCount').innerText='';document.getElementById('maalInsideList').style.display='none';maalAddSession=false;maalAddCount=0;renderHome('');}
 function renderHome(q){q=q||'';var h='';dukaans.forEach(function(d){if(d.name.toLowerCase().indexOf(q.toLowerCase())==-1)return;var ph=(d.phone||'').replace(/[^0-9+]/g,'');h+='<div class="card dukaanCard"><button class="del" onclick="delDukaan('+d.id+')">🗑️</button><h3 style="margin:0;font-size:22px">'+d.name+'</h3><div style="color:#444;margin-top:4px">'+d.area+' phone '+d.phone+'</div><div style="font-size:13px;color:#1a5ae8">'+(d.lat?'📍 Location Saved Hai':'')+'</div><div class="row" style="margin-top:12px"><a class="btn blue" href="tel:'+ph+'">📞 Call</a><button class="btn blue" onclick="openLocation('+d.id+')">📍 Location</button></div><div class="row" style="margin-top:8px"><button class="btn green" onclick="openOrder('+d.id+')">🛒 Order</button><button class="btn orange" onclick="openBillFor('+d.id+')">🧾 Bill</button></div></div>';});document.getElementById('dukaanList').innerHTML=h||'No Dukaan';}
