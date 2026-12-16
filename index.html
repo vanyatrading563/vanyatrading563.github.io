@@ -130,7 +130,8 @@ var DB_URL='https://vanya-trading-default-rtdb.firebaseio.com/vanya.json';
 var dukaans=[],maals=[],bills=[];
 var saveTimer=null;
 function cloudSave(){clearTimeout(saveTimer);saveTimer=setTimeout(function(){try{fetch(DB_URL,{method:'PUT',body:JSON.stringify({dukaans:dukaans,maals:maals,bills:bills})});}catch(e){}},1500);}
-function applyData(d){if(d&&d.dukaans)dukaans=d.dukaans;if(d&&d.maals)maals=d.maals;if(d&&d.bills)bills=d.bills;if(!dukaans.length)dukaans=[{id:1,name:"Rohit General Store",phone:"9930000000",area:"Faizullaganj Lucknow"}];if(!maals.length)maals=[{id:1,name:"H b",rate:220,pcs:"300 Pcs",img:""}];saveLocal();renderHome('');var s=document.getElementById('syncStatus');if(s)s.innerText='✅ Online Data Load Ho Gaya - Sab Phone Me Same Dikhega';}
+function mergeList(oldList,newList){var m={};(newList||[]).forEach(function(x){m[x.id]=x});(oldList||[]).forEach(function(x){m[x.id]=x});var out=[];Object.keys(m).forEach(function(k){out.push(m[k])});out.sort(function(a,b){return b.id-a.id});return out;}
+function applyData(d){if(d){if(d.dukaans)dukaans=mergeList(dukaans,d.dukaans);if(d.maals)maals=mergeList(maals,d.maals);if(d.bills)bills=mergeList(bills,d.bills);}if(!dukaans.length)dukaans=[{id:1,name:"Rohit General Store",phone:"9930000000",area:"Faizullaganj Lucknow"}];if(!maals.length)maals=[{id:1,name:"H b",rate:220,pcs:"300 Pcs",img:""}];saveLocal();renderHome('');var s=document.getElementById('syncStatus');if(s)s.innerText='✅ Online Data Load Ho Gaya - Sab Phone Me Same Dikhega';}
 function saveLocal(){try{localStorage.setItem('v2_dukaans',JSON.stringify(dukaans));localStorage.setItem('v2_maals',JSON.stringify(maals));localStorage.setItem('v2_bills',JSON.stringify(bills));}catch(e){}}
 try{dukaans=JSON.parse(localStorage.getItem('v2_dukaans')||'[]')}catch(e){dukaans=[]}
 try{maals=JSON.parse(localStorage.getItem('v2_maals')||'[]')}catch(e){maals=[]}
