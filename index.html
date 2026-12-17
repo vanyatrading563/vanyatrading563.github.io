@@ -79,7 +79,7 @@ input,select{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px 
 <button class="btn orange" onclick="showAdd('maal')">+ Maal Add</button>
 </div>
 <button class="btn blue" style="margin:12px 0" onclick="openTotalBill()">Total Bill - Sab Ke Bill</button>
-<button class="btn" style="margin:0 0 12px;background:#ff9800" onclick="manualSync()">🔄 SYNC Karo - Raat Me 1 Baar Dabao - Password MMPKA</button>
+<button class="btn" style="margin:0 0 12px;background:#ff9800" onclick="manualSync()">🔄 SYNC Karo - Raat Me 1 Baar Dabao</button>
 <div id="addBox" class="card" style="display:none">
 <h3 id="addTitle" style="margin:0"></h3>
 <div id="addCount" style="font-size:14px;color:#1a5ae8;font-weight:bold;margin:6px 0"></div>
@@ -152,7 +152,7 @@ var deletedMap={};
 var saveTimer=null;
 function markDeleted(id){deletedMap[id]=Date.now();}
 function cloudSave(){return;}
-function manualSync(){askPass('SYNC Password daalo - MMPKA','MMPKA',function(){document.getElementById('syncStatus').innerText='SYNC ho raha hai...';fetch(DB_URL).then(function(r){return r.json()}).then(function(d){if(d){applyData(d);}return fetch(DB_URL,{method:'PUT',body:JSON.stringify({dukaans:dukaans,maals:maals,bills:bills,deletedMap:deletedMap,photoBank:PHOTO_BANK})});}).then(function(){document.getElementById('syncStatus').innerText='✅ SYNC ho gaya - Sab Phone Me Same Hai';alert('✅ SYNC ho gaya! Ab sab phone me same data hai');renderHome('');}).catch(function(){document.getElementById('syncStatus').innerText='Net on karke dobara SYNC dabao';alert('Net on karke dobara SYNC dabao');});});}
+function manualSync(){askPass('SYNC Password daalo','12345',function(){document.getElementById('syncStatus').innerText='SYNC ho raha hai...';fetch(DB_URL).then(function(r){return r.json()}).then(function(d){if(d){applyData(d);}return fetch(DB_URL,{method:'PUT',body:JSON.stringify({dukaans:dukaans,maals:maals,bills:bills,deletedMap:deletedMap,photoBank:PHOTO_BANK})});}).then(function(){document.getElementById('syncStatus').innerText='✅ SYNC ho gaya - Sab Phone Me Same Hai';alert('✅ SYNC ho gaya! Ab sab phone me same data hai');renderHome('');}).catch(function(){document.getElementById('syncStatus').innerText='Net on karke dobara SYNC dabao';alert('Net on karke dobara SYNC dabao');});});}
 function getMaalType(m){if(m.type) return m.type; return 'Packet';}
 function mergeBills(oldB,newB){var h={},arr=[];(oldB.jamaHistory||[]).concat(newB.jamaHistory||[]).forEach(function(j){var k=(j.ts||0)+'_'+j.amt+'_'+(j.date||'');if(!h[k]){h[k]=j;arr.push(j);}});var totalJama=0;arr.forEach(function(j){totalJama+=j.amt;});var base=((newB._t||0)>=(oldB._t||0)?newB:oldB);var out={};Object.keys(base).forEach(function(k){out[k]=base[k];});out.jamaHistory=arr;out.jama=totalJama;out._t=Math.max(oldB._t||0,newB._t||0);return out;}
 function mergeList(oldList,newList,isBill){var m={};(oldList||[]).forEach(function(x){m[x.id]=x});(newList||[]).forEach(function(y){var o=m[y.id];if(!o) m[y.id]=y;else{if(isBill) m[y.id]=mergeBills(o,y);else{var ot=o._t||0, nt=y._t||0; if(nt>=ot) m[y.id]=y;}}});var out=[];Object.keys(m).forEach(function(k){var it=m[k];var delT=deletedMap[k]||0;var itT=it._t||0;if(delT>itT) return;out.push(it);});out.sort(function(a,b){return b.id-a.id});return out;}
